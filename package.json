@@ -1,0 +1,19 @@
+{
+  "name": "eiffel-short",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "render": "remotion render src/index.ts YT3V5 out.mp4 --browser-executable=/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome --concurrency=2 --log=verbose"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^8.18.0",
+    "@react-three/postprocessing": "^2.19.1",
+    "@remotion/cli": "^4.0.340",
+    "@remotion/three": "^4.0.340",
+    "postprocessing": "^6.36.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.340",
+    "three": "^0.160.0"
+  }
+}
