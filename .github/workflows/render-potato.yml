@@ -66,8 +66,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Locate chrome-headless-shell
         run: |
-          CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
-          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell | head -1); fi
+          CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1)
+          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1); fi
           echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
           test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
       - name: Render frames 0-29
@@ -125,8 +125,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Locate chrome-headless-shell
         run: |
-          CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
-          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell | head -1); fi
+          CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1)
+          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1); fi
           echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
           test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
       - name: Render frames ${{ matrix.chunk }} (${{ matrix.range }})
