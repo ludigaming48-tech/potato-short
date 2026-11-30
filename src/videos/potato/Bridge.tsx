@@ -61,7 +61,13 @@ const Inner: React.FC<{ id: number; kit: Kit }> = ({ id, kit }) => {
     grade: new GradeEffect(GRADES.day, GRADE_STRENGTH.day),
     grain: new GrainEffect({ amount: 0.025, cellPx: 1.5 }), // film grain, OFF by default (inputProps post.grain): the reference measures no grain and it quadruples the file size
   }), [camera, scene]);
-  useEffect(() => () => fx.ink.dispose(), [fx]);
+  // NOTE: no manual fx.ink.dispose() here on purpose. R3F applies the
+  // `dispose={null}` prop below onto the pass object itself
+  // (fx.ink.dispose = null), so a cleanup calling fx.ink.dispose() throws
+  // "dispose is not a function" the first time a crossfade layer unmounts
+  // (frame 192, 619, 792, 1230, 1605, 1740 — verified firsthand). The pass
+  // is per-ShotView and the render page is torn down after each chunk, so
+  // skipping the manual dispose leaks at most one pass per crossfade.
   const post = useMemo(() => (
     <EffectComposer multisampling={4}>
       {on.ink ? <primitive object={fx.ink} dispose={null} /> : null}
