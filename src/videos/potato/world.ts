@@ -4,8 +4,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
-import { Batch, Strand, boxGeo, V, lam, buildTown, flagTex, Kit, Ray, kitClone } from "./build";
-import { beam, bed, rep, ctex, planksHD, beamHD, stoneHD, cobbleHD, grassHD, chainHD, waterNear, waterFar, cloudHD } from "./paint";
+import { Batch, Strand, boxGeo, V, lam, buildTown, house, flagTex, Kit, Ray, kitClone } from "./build";
+import { beam, bed, rep, ctex, planksHD, beamHD, stoneHD, cobbleHD, grassHD, furrowHD, chainHD, waterNear, waterFar, cloudHD } from "./paint";
 import { Pen, fxSign, fxApothecary } from "./toon";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
@@ -146,11 +146,17 @@ export class World {
     this.fill = new THREE.DirectionalLight("#9fb8ff", 0.35);
     R.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
     this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)), night: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.night.cloud)) };
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
+    // 9 far ring clouds (bridge) + 5 nearer, lower, larger ones so the field/garden/square skies actually show
+    // cumulus instead of empty blue — the near ones sit east/south, in the field cameras' view (Lichères photo:
+    // big volumetric clouds fill the upper frame). [azimuth rad, distance m, height m, width m]
+    const CLOUDS: [number, number, number, number][] = [
+      ...Array.from({ length: 9 }, (_, i) => [(i / 9) * Math.PI * 2 + 0.3, 620 + (i % 3) * 60, 120 + (i % 4) * 38, 130 + (i % 4) * 30] as [number, number, number, number]),
+      [0.15, 560, 180, 220], [0.5, 520, 200, 240], [0.85, 520, 160, 190], [1.57, 600, 190, 240], [2.6, 560, 180, 220],
+    ];
+    for (let i = 0; i < CLOUDS.length; i++) {
+      const [a, d, y, w] = CLOUDS[i];
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 4], color: new THREE.Color(1.1, 1.1, 1.1), transparent: true, depthWrite: false, fog: false }));
-      const w = 130 + (i % 4) * 30;
-      m.position.set(Math.cos(a) * d, 120 + (i % 4) * 38, Math.sin(a) * d); m.scale.set(w, w / 2, 1);
+      m.position.set(Math.cos(a) * d, y, Math.sin(a) * d); m.scale.set(w, w / 2, 1);
       m.layers.set(NOINK);
       this.clouds.push(m); R.add(m);
     }
@@ -224,10 +230,14 @@ export class World {
     // cypress row behind, PARIS sign at the gate; garden patch for the nobles' feast; sprouts near the
     // square houses (visible only in shot 10, the twist). Bushes hide in shot 9 (the field is looted empty).
     const fb = new Batch();
-    const Mfur = lam("furrow", () => ({ color: "#6b4a2f" }));
+    // plowed soil with real clod/ridge texture (furrowHD: #bb935f crowns, #3b2d27 grooves) — was flat #6b4a2f
+    const Mfur = lam("furrowHD", () => ({ map: furrowHD() }));
     for (let i = 0; i < 12; i++) {
       const x = FIELD[0] - 24 + i * 4.5;
-      fb.add(boxGeo(V(x - 1.25, D0, 48), V(x + 1.25, D0 + 0.08, 92), 2), Mfur);
+      // flat quads, NOT boxes: a box's vertical side faces away from the low golden sun and renders as a
+      // blue-violet stripe along every furrow (v1 frame 120; still visible with 0.04-high boxes). The ridge
+      // profile lives in the texture now. +0.012 m sits above the ground but below the blob shadows (0.018).
+      fb.add(quadUp(x - 1.25, x + 1.25, 48, 92, 1.25, 22, 0.012), Mfur);
     }
     fb.build(R);
     const jit = (i: number, j: number) => ((((i * 37 + j * 17) % 10) / 10) - 0.5) * 0.6;
@@ -241,7 +251,65 @@ export class World {
     for (const [x, z] of [[152, 94], [164, 94], [176, 94], [188, 94], [200, 94], [152, 46], [208, 46]] as const) {
       const o = kitClone(kit, "tree_cone", 6);
       if (!o) continue;
-      o.position.set(x, D0, z); this.fieldBushes.push(o); R.add(o);
+      o.position.set(x, D0, z); R.add(o); // trees, not potato plants: they stay in shot 9 (was: hid with the bushes)
+    }
+    // ---- field dressing (realism pass, Dec 2026): the 27 s frame was empty flat green + lollipops. Deterministic
+    // jitter so every render matches. Hedgerow trees/bushes stay in shot 9 (only the potato bushes are looted).
+    const dj = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    // cypress row along the field's east edge (frames the S6 wide)
+    for (let k = 0; k < 6; k++) {
+      const o = kitClone(kit, "tree_cone", 5 + dj(k + 40) * 2.5);
+      if (!o) continue;
+      o.position.set(214 + dj(k + 9) * 2, D0, 50 + k * 8); o.rotation.y = dj(k + 21) * 6; R.add(o);
+    }
+    // oak variety cluster north of the field (breaks the identical-lollipop row)
+    for (const [nm, x, z, h] of [["tree_oak", 140, 104, 8], ["tree_detailed", 156, 108, 9], ["tree_fat", 172, 104, 7.5],
+      ["tree_oak", 196, 108, 8.5], ["tree_detailed", 210, 102, 7], ["tree_oak", 228, 106, 9]] as const) {
+      const o = kitClone(kit, nm as string, h as number);
+      if (!o) continue;
+      o.position.set(x as number, D0, z as number); o.rotation.y = dj(x as number) * 6; R.add(o);
+    }
+    // dense dark treeline closing the east + north horizons (Aisne photo: a solid dark tree wall at the horizon,
+    // not empty pale hills) — cypress + oak alternating, tall
+    for (let k = 0; k < 11; k++) {
+      const o = kitClone(kit, k % 2 ? "tree_oak" : "tree_cone", (k % 2 ? 8 : 9) + dj(k + 100) * 3);
+      if (!o) continue;
+      o.position.set(250 + dj(k + 100) * 8, D0, 58 + k * 7); o.rotation.y = dj(k + 55) * 6; R.add(o);
+    }
+    for (let k = 0; k < 5; k++) {
+      const o = kitClone(kit, "tree_cone", 8 + dj(k + 200) * 2);
+      if (!o) continue;
+      o.position.set(155 + k * 11, D0, 122 + dj(k + 77) * 3); o.rotation.y = dj(k + 31) * 6; R.add(o);
+    }
+    // hedgerow bushes along the fence + field corners
+    for (const [nm, x, z, h] of [["plant_bushDetailed", 147, 52, 1.3], ["plant_bushLarge", 147, 70, 1.5], ["plant_bush", 147, 88, 1.2],
+      ["plant_bushDetailed", 212, 50, 1.4], ["plant_bushLarge", 212, 92, 1.6], ["plant_bush", 148, 98, 1.3], ["plant_bushDetailed", 206, 100, 1.2]] as const) {
+      const o = kitClone(kit, nm as string, h as number);
+      if (!o) continue;
+      o.position.set(x as number, D0, z as number); o.rotation.y = dj(x as number + z as number) * 6; R.add(o);
+    }
+    // wooden fence along the field's west + south edges (ref-kentang-490): posts every ~3.25 m, two rails
+    {
+      const fence = new Batch();
+      const post = (x: number, z: number) => fence.add(boxGeo(V(x - 0.06, D0, z - 0.06), V(x + 0.06, D0 + 1.1, z + 0.06), 1), M.wood);
+      for (let z = 48; z <= 94; z += 3.25) {
+        post(149.5, z);
+        if (z + 3.25 <= 94.01) for (const [y0, y1] of [[0.55, 0.67], [0.9, 1.02]] as const)
+          fence.add(boxGeo(V(149.45, D0 + y0, z), V(149.55, D0 + y1, z + 3.25), 1), M.wood);
+      }
+      for (let x = 150; x <= 208; x += 3.25) {
+        post(x, 47.5);
+        if (x + 3.25 <= 208.01) for (const [y0, y1] of [[0.55, 0.67], [0.9, 1.02]] as const)
+          fence.add(boxGeo(V(x, D0 + y0, 47.45), V(x + 3.25, D0 + y1, 47.55), 1), M.wood);
+      }
+      fence.build(R);
+    }
+    // farmhouse with a red roof far south-east (~11 deg off the S10 wide axis: visible at the frame edge,
+    // clear of the sampled sight lines so house() keeps it)
+    {
+      const fhb = new Batch();
+      house(fhb, 254, 143, -Math.PI / 2, 9, 8, 7, 0);
+      fhb.build(R);
     }
     // nobles' garden patch at the field's west edge (shot 4): hedges + flowers
     for (const [x, z] of [[156, 54], [164, 54]] as const) {

@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { D0 } from "./story";
-import { brick, rng, ctex, rep, facadeHD, roofHD, stoneHD } from "./paint";
+import { brick, rng, ctex, rep, facadeHD, roofHD, stoneHD, hillHD } from "./paint";
 import { twoTone } from "./shade";
 
 export type Kit = Record<string, THREE.Object3D>;
@@ -30,8 +30,8 @@ export const lam = (key: string, make: () => THREE.MeshLambertMaterialParameters
 };
 const lamOf = new Map<string, THREE.MeshLambertMaterial>();
 // the nature kit ships a teal palette; our valley wants storybook greens and browns
-const GREENS = ["#62ae4c", "#56a447", "#72b853"];
-const RECOLOR: Record<string, string> = { grass: "#6aab4f", leafsDark: "#4a9142", woodBark: "#8a5a3c", woodInner: "#e8cfa4", wood: "#a8724a",
+const GREENS = ["#6f8a4a", "#5f7c42", "#7d9155"];
+const RECOLOR: Record<string, string> = { grass: "#7d9155", leafsDark: "#556f3a", woodBark: "#8a5a3c", woodInner: "#e8cfa4", wood: "#a8724a",
   woodDark: "#7a4f33", dirt: "#8a6a4a", stone: "#b7b4ad" };
 /** Kenney GLB materials -> Lambert, so the whole world shares one lighting model */
 const toLambert = (m: THREE.Material) => {
@@ -263,7 +263,7 @@ const VEG: Record<string, VegKind> = {
   tree_oak: "round", tree_default: "round", tree_detailed: "round", tree_fat: "fat", "tree-high-round": "tall", tree: "tall",
   tree_cone: "cone", plant_bushLarge: "bush", plant_bushDetailed: "bush", plant_bush: "bush", hedge: "hedge",
 };
-const LEAF = ["#5aa83c", "#4c9a37", "#69b545", "#55a243", "#3f8f3c"];
+const LEAF = ["#6f8a4a", "#5f7c42", "#7d9155", "#677f45", "#556f3a"]; // olive-drab canopy (photo treeline), was lime #5aa83c..#69b545
 /** canopy paint (equal px per metre on a unit sphere: 256 around x 128 pole to pole): light crown, darker belly,
  *  soft leaf-clump dabs (kept low contrast: the two-tone sun term does the main modelling) */
 const leafTex = (i: number) => ctex("leafHD" + i, 256, 128, (g, r) => {
@@ -650,9 +650,9 @@ export const buildTown = (root: THREE.Object3D, kit: Kit, rays: Ray[] = []) => {
     b.add(new THREE.CylinderGeometry(1.15, 1.1, 1.3, 14), soot, new THREE.Matrix4().makeTranslation(x, D0 + hh + 0.3, z));
   }
   house(b, -80, 100, Math.PI, 16, 10, 9.8, 7);
-  // hills around the valley
+  // hills around the valley — muted olive + hillHD mottling (photo: distant slopes fade to haze, never lime domes)
   const hill = new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
-  const hm = [lam("hillA", () => ({ color: "#78b257" })), lam("hillB", () => ({ color: "#6aa24e" })), lam("hillC", () => ({ color: "#8bbf63" }))];
+  const hm = [lam("hillA", () => ({ map: hillHD(), color: "#7d8a52" })), lam("hillB", () => ({ map: hillHD(), color: "#6f7c4a" })), lam("hillC", () => ({ map: hillHD(), color: "#66743f" }))];
   ([[-360, 250, 190, 52, 120], [140, 380, 240, 64, 140], [430, 150, 170, 48, 130], [-440, -130, 190, 44, 150], [-90, -390, 250, 58, 140],
     [320, -330, 210, 54, 130], [520, -60, 160, 40, 120], [-560, 60, 200, 46, 140]] as const).forEach(([x, z, sx, sy, sz], i) =>
     b.add(hill, hm[i % 3], new THREE.Matrix4().compose(V(x, D0 - 2, z), new THREE.Quaternion(), V(sx, sy, sz))));

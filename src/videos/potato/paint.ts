@@ -492,21 +492,22 @@ export const roofHD = (col: string, slate = false) => ctex("roofHD" + col, 1024,
   }
 });
 
-/** Grass bank: 1024 px = 4 m (256 texels/m). Ref lawns: flat, saturated (#71b038 / #7dbf3f, L* 62-66, C* 55-64),
- *  broad soft variation (autocorrelation ~40 px at 1080p, +-4 L*), sparse tufts and flowers, low fine noise.
- *  Ours had the right hue (#6dad37) but only fine uniform noise (autocorrelation 6 px). */
+/** Grass bank: 1024 px = 4 m (256 texels/m). Photo-real French field palette (Aisne/Lichères, median-measured):
+ *  olive-drab grass #8a9455 base, #6f7c4a dark / #9d976e pale blotches — NEVER lime/neon (#73b23d was the
+ *  flat neon in the 27 s frame). Broad soft variation (autocorrelation ~40 px at 1080p, +-4 L*), sparse tufts
+ *  and flowers, low fine noise. */
 export const grassHD = () => ctex("grassHD", 1024, 1024, (g, r) => {
   const S = 1024;
-  g.fillStyle = "#73b23d"; g.fillRect(0, 0, S, S);
+  g.fillStyle = "#8a9455"; g.fillRect(0, 0, S, S);
   for (let i = 0; i < 16; i++) {
     const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 120, 320), light = r() > 0.5;
-    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "140,198,80" : "92,154,48", 0.35));
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "157,151,110" : "111,124,74", 0.35));
   }
   g.lineWidth = 2; g.lineCap = "round"; g.lineJoin = "round";
   for (let i = 0; i < 1400; i++) { // tufts ~90 per m2
     const x = U(r, 0, S), y = U(r, 0, S), h = U(r, 7, 16), lean = U(r, -3, 3), light = r() < 0.4;
     wrap2(S, S, x, y, 20, (xx, yy) => {
-      g.strokeStyle = light ? "rgba(165,218,98,0.35)" : "rgba(78,138,38,0.45)";
+      g.strokeStyle = light ? "rgba(168,172,112,0.35)" : "rgba(90,105,55,0.45)";
       g.beginPath(); g.moveTo(xx - 3 + lean, yy - h); g.lineTo(xx, yy); g.lineTo(xx + 3 + lean, yy - h * 0.8); g.stroke();
     });
   }
@@ -516,6 +517,69 @@ export const grassHD = () => ctex("grassHD", 1024, 1024, (g, r) => {
       g.fillStyle = c; g.beginPath(); g.arc(xx, yy, 3.5, 0, TAU); g.fill();
       g.fillStyle = "rgba(240,190,60,0.9)"; g.beginPath(); g.arc(xx, yy, 1.3, 0, TAU); g.fill();
     });
+  }
+});
+
+/** Plowed furrow soil, 1024 px = 2 m x 2 m (boxGeo tile 2: one tile per 2 m). Canvas y runs along the furrow
+ *  (world z): ridges run vertically, ~0.8 m apart (2.5 ridges per tile), each with a sunlit warm-tan crown
+ *  (#bb935f, Aisne median) and a dark clodded groove (#3b2d27, Lichères median), plus clod speckles and straw.
+ *  Replaces the flat #6b4a2f furrow boxes that read as brown paint in the 27 s frame. */
+export const furrowHD = () => ctex("furrowHD", 1024, 1024, (g, r) => {
+  const S = 1024;
+  g.fillStyle = "#8a5f3c"; g.fillRect(0, 0, S, S);
+  // ridge profile across x: groove (dark) at band edges, crown (warm tan) at band centres; soft gradients
+  const P = 410; // ridge wavelength in px (~0.8 m)
+  for (let k = -1; k <= 2; k++) {
+    const cx = k * P + P / 2;
+    const gr = g.createLinearGradient(cx - P / 2, 0, cx + P / 2, 0);
+    // kept low-contrast on purpose: under golden light the two-tone shade turns deep grooves blue-violet,
+    // and a hard ridge/groove profile read as blue candy stripes (frame 100 v2)
+    gr.addColorStop(0, "rgba(59,45,39,0.55)"); gr.addColorStop(0.28, "rgba(107,74,47,0.4)");
+    gr.addColorStop(0.5, "rgba(187,147,95,0.55)"); gr.addColorStop(0.72, "rgba(107,74,47,0.4)");
+    gr.addColorStop(1, "rgba(59,45,39,0.55)");
+    g.fillStyle = gr;
+    for (const ox of [-S, 0, S]) g.fillRect(cx - P / 2 + ox, 0, P, S);
+  }
+  // broad tone drift along each ridge (soil is never one brown)
+  for (let i = 0; i < 10; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 90, 220), light = r() > 0.45;
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "187,147,95" : "59,45,39", light ? 0.22 : 0.28));
+  }
+  // clods: angular lumps sitting on the ridges, warm tan / dark umber, with a faint lit top edge
+  for (let i = 0; i < 340; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 4, 14), ry = rx * U(r, 0.5, 0.8);
+    const col = pick(r, ["#8a5f3c", "#6b4a2f", "#3b2d27", "#bb935f", "#a87b4e", "#77573a"]);
+    wrap2(S, S, x, y, rx + 4, (xx, yy) => {
+      g.fillStyle = col; g.beginPath(); g.ellipse(xx, yy, rx, ry, U(r, -0.4, 0.4), 0, TAU); g.fill();
+      g.fillStyle = "rgba(235,205,160,0.15)"; g.beginPath(); g.ellipse(xx - rx * 0.25, yy - ry * 0.35, rx * 0.45, ry * 0.4, 0, 0, TAU); g.fill();
+    });
+  }
+  for (let i = 0; i < 450; i++) { // fine grit
+    g.fillStyle = pick(r, ["rgba(59,45,39,0.35)", "rgba(220,190,150,0.32)", "rgba(140,105,70,0.35)"]);
+    g.beginPath(); g.arc(U(r, 0, S), U(r, 0, S), U(r, 0.8, 2.2), 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 26; i++) { // straw flecks
+    const x = U(r, 0, S), y = U(r, 0, S), a = U(r, 0, Math.PI);
+    g.strokeStyle = "rgba(201,176,120,0.7)"; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * U(r, 6, 14), y + Math.sin(a) * U(r, 6, 14)); g.stroke();
+  }
+});
+
+/** Distant hill wash, 1024 px stretched over a whole hill sphere: very low-contrast olive blotches only
+ *  (the sphere UV stretches one tile over 100+ m, so this is broad vegetation mottling, not detail). The
+ *  hill material tints it with its own olive colour, so hills stop reading as flat pale-green domes. */
+export const hillHD = () => ctex("hillHD", 1024, 1024, (g, r) => {
+  const S = 1024;
+  g.fillStyle = "#c3cba6"; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 26; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 90, 260);
+    const col = pick(r, ["138,149,85", "111,124,74", "157,151,110", "168,176,120", "122,138,80", "90,105,55"]);
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, col, U(r, 0.24, 0.4)));
+  }
+  for (let i = 0; i < 10; i++) { // faint field-stripes on the far slopes, like the photo's patchwork
+    const y = U(r, 0, S), h = U(r, 18, 46);
+    g.fillStyle = pick(r, ["rgba(111,124,74,0.16)", "rgba(157,151,110,0.16)", "rgba(140,120,80,0.14)"]);
+    g.fillRect(0, y, S, h);
   }
 });
 
@@ -667,12 +731,12 @@ export const CLOUD_GOLD = { lit: "#ffd2a8", mid: "#f2a08f", shade: "#a98fc4" };
 export const cloudHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudHD_${pal.lit}_${seed}`, 1024, 512, (g) => {
   const r = rng(seed * 7919 + 17); // own seed: ctex keys of equal length would otherwise share shapes
   const W = 1024, H = 512, base = 400;
-  const n = 6 + Math.floor(r() * 4), lobes: { x: number; y: number; r: number }[] = [];
+  const n = 8 + Math.floor(r() * 4), lobes: { x: number; y: number; r: number }[] = [];
   for (let i = 0; i < n; i++) { // main row, biggest in the middle
     const t = (i + 0.5) / n, rad = (60 + 110 * Math.sin(Math.PI * t) ** 0.8) * U(r, 0.75, 1.15);
     lobes.push({ x: 150 + t * 724 + U(r, -30, 30), y: base - rad * U(r, 0.35, 0.65), r: rad });
   }
-  for (let i = 0; i < Math.floor(n / 2); i++) { // crown
+  for (let i = 0; i < Math.floor(n * 0.6); i++) { // crown
     const t = U(r, 0.25, 0.75), rad = U(r, 60, 110);
     lobes.push({ x: 150 + t * 724, y: base - 150 - rad * U(r, 0.3, 0.7), r: rad });
   }

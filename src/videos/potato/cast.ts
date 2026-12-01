@@ -133,7 +133,7 @@ const tier = (d: number): [number, number, number] =>
   d < 3.2 ? [1800, 3000, 3.0] : d < 6.5 ? [1080, 1800, 1.8] : d < 16 ? [480, 800, 0.8] : [240, 400, 0.4];
 
 // ---------------- light ----------------
-const SUN = new THREE.Vector3(0.5, 0.75, -0.4).normalize();
+const SUN = new THREE.Vector3(0.66, 0.53, -0.53).normalize(); // el ~32 deg, matches LIGHTS day el (long shadows, photo-like)
 const tmp = new THREE.Vector3();
 let LNAME: "day" | "golden" | "night" = "day";
 const sunOf = (root: THREE.Object3D) => {
@@ -220,7 +220,7 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1) => {
   }
   const cc = hexOf(CONTACT[LNAME], k);
   out.fx.push({ key: `blob|contact|${cc}`, cw: 128, ch: 128, draw: (p) => fxContact(p, cc), x: x + ox * 0.03 * sc, y: y + 0.022, z: z + oz * 0.03 * sc,
-    w: 0.52 * sc, h: 0.4 * sc, flat: true, rot });
+    w: 0.62 * sc, h: 0.48 * sc, flat: true, rot }); // was 0.52 x 0.40: contact pool too small to ground the feet (bridge element-100)
 };
 
 // ---------------- crowd by shot ----------------
