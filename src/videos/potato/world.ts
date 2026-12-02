@@ -248,7 +248,7 @@ export class World {
       o.rotation.y = (i * 7 + j * 3) % 6;
       this.fieldBushes.push(o); R.add(o);
     }
-    for (const [x, z] of [[152, 94], [164, 94], [176, 94], [188, 94], [200, 94], [152, 46], [208, 46]] as const) {
+    for (const [x, z] of [[152, 94], [164, 94], [176, 94], [188, 94], [200, 94], [144, 46], [208, 46]] as const) {
       const o = kitClone(kit, "tree_cone", 6);
       if (!o) continue;
       o.position.set(x, D0, z); R.add(o); // trees, not potato plants: they stay in shot 9 (was: hid with the bushes)
